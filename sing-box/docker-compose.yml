@@ -1,0 +1,47 @@
+# sing-box 三协议部署：VMess + Reality(TCP 443) / Hysteria2(UDP 8443) / TUIC v5(UDP 9443)
+#
+# 本文件、config.template.json、render.sh、generate-cert.sh 均可提交 git。
+# secrets.env（密钥）与 certs/ 不提交 git，需通过 scp 单独上传。
+#
+# 部署步骤（远端）：
+#   1) git clone <仓库> && cd sing-box
+#   2) scp 上传 secrets.env 到本目录（参考 secrets.env.example）
+#   3) ./generate-cert.sh "$SERVER_NAME"   # 生成自签证书；已有合法证书可跳过
+#   4) chmod +x render.sh && ./render.sh   # 生成 config.json
+#   5) docker compose up -d
+#   6) 防火墙放行 443/tcp、8443/udp、9443/udp
+#
+# 也可在仓库根目录直接执行一条命令完成上述全部步骤: sudo ./main.sh install
+# 其他运维命令见: ./main.sh --help
+#
+# 端口可用环境变量覆盖，例如：HYSTERIA2_PORT=443 docker compose up -d
+# 若希望使用 host 网络以获得更好 QUIC 性能，可把 ports 段替换为 network_mode: host。
+
+services:
+  sing-box:
+    image: ghcr.io/sagernet/sing-box:latest
+    container_name: sing-box
+    restart: unless-stopped
+    # 官方推荐参数：-D 数据目录，-C 配置目录
+    command:
+      - -D
+      - /var/lib/sing-box
+      - -C
+      - /etc/sing-box/
+      - run
+    volumes:
+      - ./config.json:/etc/sing-box/config.json:ro
+      - ./certs:/etc/sing-box/certs:ro
+      - sing-box-data:/var/lib/sing-box
+    ports:
+      - "${VMESS_PORT:-443}:443/tcp"         # VMess + Reality
+      - "${HYSTERIA2_PORT:-8443}:8443/udp"   # Hysteria2
+      - "${TUIC_PORT:-9443}:9443/udp"        # TUIC v5
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  sing-box-data:

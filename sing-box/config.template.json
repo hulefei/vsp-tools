@@ -1,0 +1,87 @@
+{
+  "$schema": "https://sing-box.sagernet.org/schema.json",
+  "log": {
+    "disabled": false,
+    "level": "info",
+    "timestamp": true
+  },
+  "inbounds": [
+    {
+      "type": "vmess",
+      "tag": "vmess-reality",
+      "listen": "0.0.0.0",
+      "listen_port": 443,
+      "users": [
+        {
+          "name": "vmess-user",
+          "uuid": "{{VMESS_UUID}}",
+          "alterId": 0
+        }
+      ],
+      "tls": {
+        "enabled": true,
+        "server_name": "{{REALITY_SNI}}",
+        "reality": {
+          "enabled": true,
+          "handshake": {
+            "server": "{{REALITY_SNI}}",
+            "server_port": 443
+          },
+          "private_key": "{{REALITY_PRIVATE_KEY}}",
+          "short_id": ["{{REALITY_SHORT_ID}}"]
+        }
+      }
+    },
+    {
+      "type": "hysteria2",
+      "tag": "hysteria2-in",
+      "listen": "0.0.0.0",
+      "listen_port": 8443,
+      "users": [
+        {
+          "name": "hy2-user",
+          "password": "{{HY2_PASSWORD}}"
+        }
+      ],
+      "obfs": {
+        "type": "salamander",
+        "password": "{{HY2_OBFS_PASSWORD}}"
+      },
+      "tls": {
+        "enabled": true,
+        "server_name": "{{SERVER_NAME}}",
+        "certificate_path": "/etc/sing-box/certs/fullchain.pem",
+        "key_path": "/etc/sing-box/certs/privkey.pem"
+      }
+    },
+    {
+      "type": "tuic",
+      "tag": "tuic-in",
+      "listen": "0.0.0.0",
+      "listen_port": 9443,
+      "users": [
+        {
+          "name": "tuic-user",
+          "uuid": "{{TUIC_UUID}}",
+          "password": "{{TUIC_PASSWORD}}"
+        }
+      ],
+      "congestion_control": "bbr",
+      "auth_timeout": "3s",
+      "zero_rtt_handshake": false,
+      "heartbeat": "10s",
+      "tls": {
+        "enabled": true,
+        "server_name": "{{SERVER_NAME}}",
+        "certificate_path": "/etc/sing-box/certs/fullchain.pem",
+        "key_path": "/etc/sing-box/certs/privkey.pem"
+      }
+    }
+  ],
+  "outbounds": [
+    {
+      "type": "direct",
+      "tag": "direct"
+    }
+  ]
+}
